@@ -1,0 +1,41 @@
+{
+  "name": "Café Lumen",
+  "slug": "cafe-lumen",
+  "source": "https://example.com/cafe-lumen/menu",
+  "currency": "GBP",
+  "updatedAt": "2026-12-06",
+  "sample": true,
+  "sections": [
+    {
+      "name": "Breakfast",
+      "items": [
+        { "name": "Buttermilk pancakes", "description": "Maple syrup, whipped butter, berries", "price": 8.5, "raw": "£8.50" },
+        { "name": "Eggs on toast", "description": "Two poached eggs, sourdough, chilli oil", "price": 7.25, "raw": "£7.25" },
+        { "name": "Granola bowl", "description": "Yoghurt, honey, seasonal fruit", "price": 6.5, "raw": "£6.50" }
+      ]
+    },
+    {
+      "name": "Sandwiches",
+      "items": [
+        { "name": "Three cheese toastie", "description": "Cheddar, gruyère, mozzarella, pickles", "price": 6.95, "raw": "£6.95" },
+        { "name": "Chicken ciabatta", "description": "Roast chicken, pesto, rocket", "price": 8.95, "raw": "£8.95" }
+      ]
+    },
+    {
+      "name": "Cakes",
+      "items": [
+        { "name": "Lemon drizzle", "description": "A thick slice, warm", "price": 3.75, "raw": "£3.75" },
+        { "name": "Cardamom bun", "description": "Baked each morning", "price": 3.5, "raw": "£3.50" },
+        { "name": "Salted brownie", "description": "Dark chocolate, sea salt", "price": 3.25, "raw": "£3.25" }
+      ]
+    },
+    {
+      "name": "Coffee",
+      "items": [
+        { "name": "Flat white", "description": "House espresso blend", "price": 3.4, "raw": "£3.40" },
+        { "name": "Filter coffee", "description": "Changes weekly", "price": 2.9, "raw": "£2.90" },
+        { "name": "Iced latte", "description": "Double shot, cold milk", "price": 3.8, "raw": "£3.80" }
+      ]
+    }
+  ]
+}

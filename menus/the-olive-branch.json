@@ -1,0 +1,51 @@
+{
+  "name": "The Olive Branch",
+  "slug": "the-olive-branch",
+  "source": "samples/the-olive-branch.pdf",
+  "currency": "GBP",
+  "updatedAt": "2026-12-06",
+  "sample": true,
+  "sections": [
+    {
+      "name": "Starters",
+      "items": [
+        { "name": "Soup of the day", "description": "Roast tomato and basil, toasted sourdough", "price": 6.5, "raw": "£6.50" },
+        { "name": "Salt cod croquettes", "description": "Saffron aioli, lemon", "price": 7.5, "raw": "£7.50" },
+        { "name": "Burrata", "description": "Heirloom tomatoes, basil oil", "price": 8, "raw": "£8 / £9" }
+      ]
+    },
+    {
+      "name": "Mains",
+      "items": [
+        { "name": "Roast chicken", "description": "Half a free-range bird, tarragon jus, greens", "price": 14.5, "raw": "£14.50" },
+        { "name": "Steak frites", "description": "28-day ribeye, peppercorn butter", "price": 18, "raw": "£18 / £24" },
+        { "name": "Wild mushroom risotto", "description": "Aged parmesan, truffle oil", "price": 12, "raw": "12" },
+        { "name": "Fish pie", "description": "Salmon, haddock, prawn, mash crust", "price": 13.75, "raw": "£13.75" }
+      ]
+    },
+    {
+      "name": "Sides",
+      "items": [
+        { "name": "Rosemary fries", "description": "", "price": 6.5, "raw": "6.5" },
+        { "name": "Charred tenderstem", "description": "Chilli, lemon", "price": 4.5, "raw": "£4.50" },
+        { "name": "House salad", "description": "", "price": 4, "raw": "£4" }
+      ]
+    },
+    {
+      "name": "Desserts",
+      "items": [
+        { "name": "Chocolate tart", "description": "Sea salt, creme fraiche", "price": 7, "raw": "£7" },
+        { "name": "Lemon posset", "description": "Shortbread", "price": 6.5, "raw": "£6.50" }
+      ]
+    },
+    {
+      "name": "Drinks",
+      "items": [
+        { "name": "House red, 175ml", "description": "", "price": 6.5, "raw": "£6.5" },
+        { "name": "House white, 175ml", "description": "", "price": 6.5, "raw": "£6.5" },
+        { "name": "Craft lager, 330ml", "description": "", "price": 5.5, "raw": "£5.50" },
+        { "name": "Sparkling water, 750ml", "description": "", "price": 4.5, "raw": "£4.50" }
+      ]
+    }
+  ]
+}

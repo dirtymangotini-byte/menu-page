@@ -1,0 +1,68 @@
+name: Vendor pdf.js
+
+# pdf.js is served from this repository, never a CDN. The two build files
+# are too large to hand-commit comfortably, so this runs once on the first
+# push (triggered by vendor/pdfjs/.keep) and commits them. It also runs on
+# demand, and does nothing when the files are already there.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "vendor/pdfjs/.keep"
+      - ".github/workflows/vendor-pdfjs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    name: Download and commit pdf.js
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Check what is already here
+        id: check
+        run: |
+          set -euo pipefail
+          if [ -f vendor/pdfjs/pdf.min.js ] && [ -f vendor/pdfjs/pdf.worker.min.js ]; then
+            echo "present=yes" >> "$GITHUB_OUTPUT"
+            echo "pdf.js is already vendored."
+          else
+            echo "present=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node
+        if: steps.check.outputs.present == 'no'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download and unpack pdf.js
+        if: steps.check.outputs.present == 'no'
+        run: |
+          set -euo pipefail
+          npm pack pdfjs-dist@3.11.174
+          tar -xzf pdfjs-dist-3.11.174.tgz
+          mkdir -p vendor/pdfjs
+          cp package/legacy/build/pdf.min.js vendor/pdfjs/pdf.min.js
+          cp package/legacy/build/pdf.worker.min.js vendor/pdfjs/pdf.worker.min.js
+          cp package/LICENSE vendor/pdfjs/LICENSE
+          rm -rf package pdfjs-dist-3.11.174.tgz
+          ls -l vendor/pdfjs
+
+      - name: Commit the vendored files
+        if: steps.check.outputs.present == 'no'
+        run: |
+          set -euo pipefail
+          git config user.name "menu-page action"
+          git config user.email "actions@users.noreply.github.com"
+          git add vendor/pdfjs
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "Vendor pdf.js 3.11.174 for in-browser PDF parsing"
+          git push
