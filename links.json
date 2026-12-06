@@ -1,0 +1,42 @@
+{
+  "title": "Mango's menu",
+  "subtitle": "Websites and documents worth coming back to, kept in one tidy place.",
+  "updated": "2026-12-06",
+  "links": [
+    {
+      "title": "Example — Wikipedia: Mango",
+      "url": "https://en.wikipedia.org/wiki/Mango",
+      "category": "Reference",
+      "note": "An example website entry. Delete it whenever you like."
+    },
+    {
+      "title": "Example — MDN: the anchor element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a",
+      "category": "Reference",
+      "note": "A reference page, grouped under its own heading."
+    },
+    {
+      "title": "Example — Project Gutenberg",
+      "url": "https://www.gutenberg.org/",
+      "category": "Reading",
+      "note": "An example reading entry, opened in a new tab."
+    },
+    {
+      "title": "Example — Hacker News",
+      "url": "https://news.ycombinator.com/",
+      "category": "Reading",
+      "note": "Another example. The hostname sits at the end of the row."
+    },
+    {
+      "title": "Example — A sample PDF in this repo",
+      "url": "pdfs/sample-document.pdf",
+      "category": "Files",
+      "note": "An example PDF. The file lives in /pdfs and opens in the browser's viewer."
+    },
+    {
+      "title": "Example — No category on purpose",
+      "url": "https://www.loc.gov/",
+      "note": "Entries without a category are collected under \"Other\"."
+    }
+  ]
+}
