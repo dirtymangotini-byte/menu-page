@@ -31,9 +31,10 @@ deleted once real ones are in.
 
 ## How a link becomes a menu
 
-1. **Fetch.** A direct `fetch` is tried first; most restaurant sites do not send CORS headers, so it
-   falls back through a short list of public read-only proxies, with a timeout each and the winner
-   remembered per host.
+1. **Fetch.** The route that worked for this host last time goes first — the site itself if that
+   worked, otherwise the proxy — then a direct `fetch`, then a short list of public read-only
+   proxies, with a timeout each and the winner remembered per host. The whole job stops at 45
+   seconds.
 2. **Follow the site's own menu links.** Anchors mentioning menu, food, drinks, `*.pdf`, and Google
    Drive `file/d/<id>` links are found in page order; up to four are opened, one at a time with a
    small pause. Drive links are rewritten to `uc?export=download&id=…`.
@@ -82,6 +83,8 @@ proxy — a small Cloudflare Worker that fetches the URL and returns it with
 - **A menu that only appears after JavaScript runs** cannot be read from a static page. The HTML that
   arrives has no dishes in it, so the page says so rather than showing an empty menu.
 - Sites behind a bot check (Cloudflare and friends) answer with a block page; the page says that too.
+- **The test is capped at 45 seconds.** If no route has answered by then, the page stops and says so
+  instead of leaving the waiting line spinning.
 - Two-column PDFs and scanned PDFs are beyond the heuristics. The preview exists so a wrong guess can
   be fixed by hand.
 
