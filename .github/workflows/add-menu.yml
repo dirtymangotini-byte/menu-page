@@ -1,0 +1,81 @@
+name: Add a menu
+
+# Gives a restaurant link (or a PDF in the repo) the server-side step
+# the browser cannot do: fetch it, extract the menu, commit the file.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Restaurant name"
+        required: true
+        type: string
+      url:
+        description: "Restaurant page URL (leave blank when using a PDF)"
+        required: false
+        default: ""
+        type: string
+      pdf:
+        description: "Path to a PDF in this repo, e.g. samples/the-olive-branch.pdf"
+        required: false
+        default: ""
+        type: string
+      currency:
+        description: "Currency for prices without a symbol"
+        required: false
+        default: "GBP"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: add-menu
+  cancel-in-progress: false
+
+jobs:
+  add:
+    name: Build and commit the menu
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build the menu file
+        env:
+          MENU_NAME: ${{ inputs.name }}
+          MENU_URL: ${{ inputs.url }}
+          MENU_PDF: ${{ inputs.pdf }}
+          MENU_CURRENCY: ${{ inputs.currency }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${MENU_URL}" ]; then args+=(--url "${MENU_URL}"); fi
+          if [ -n "${MENU_PDF}" ]; then args+=(--pdf "${MENU_PDF}"); fi
+          if [ -z "${MENU_URL}" ] && [ -z "${MENU_PDF}" ]; then
+            echo "::error::Give either a URL or a PDF path."
+            exit 1
+          fi
+          node scripts/add-menu.mjs \
+            --name "${MENU_NAME}" \
+            --currency "${MENU_CURRENCY:-GBP}" \
+            "${args[@]}"
+
+      - name: Commit the menu
+        env:
+          MENU_NAME: ${{ inputs.name }}
+        run: |
+          set -euo pipefail
+          git config user.name "menu-page action"
+          git config user.email "actions@users.noreply.github.com"
+          git add menus
+          if git diff --cached --quiet; then
+            echo "No menu changes to commit."
+            exit 0
+          fi
+          git commit -m "Add menu: ${MENU_NAME}"
+          git push
