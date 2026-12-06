@@ -1,149 +1,128 @@
 # menu-page
 
-A small library of **restaurant menus**. Mango collects a restaurant's website link or a menu PDF,
-and the site turns it into a clean, searchable menu page with sections, dishes, prices and
-descriptions.
+A small library of **restaurant menus**. Paste a restaurant's website and the menu opens in the
+page: sections, dishes, prices, searchable. Everything happens in the browser — no server, no
+account, no build step, no files to commit.
 
 - **Live page:** https://dirtymangotini-byte.github.io/menu-page/
 - **Repo:** https://github.com/dirtymangotini-byte/menu-page
 
-Plain HTML, CSS and JavaScript. No framework, no build step, no database, no accounts, no CDNs.
+Plain HTML, CSS and JavaScript modules. pdf.js is vendored locally; nothing else is loaded from
+another origin except the proxies described below.
+
+## Using it on a phone
+
+1. Open the page and paste the restaurant's website into the box at the top.
+2. Press **Get the menu**. A progress line shows what it is fetching.
+3. Check the menu it found — every dish, price and section is editable — then press **Save to
+   library**. The menu opens straight away and is in the library from then on.
+
+Each menu has **Refresh from source** (re-scrape it live) and **Delete**. **Export all** writes every
+menu as one JSON file; **Import** reads one back, which is how menus move between devices.
+
+## Where the menus live
+
+In **this browser**, in `localStorage` under `mango-menu-library-v1`.
+
+There is no database: GitHub Pages cannot run one. That means menus are per-device and per-browser,
+and clearing site data removes them — which is why Export exists. Three sample menus (The Olive
+Branch, Kebab & Karahi House, Café Lumen) are added on first visit, marked **Sample**, and can be
+deleted once real ones are in.
+
+## How a link becomes a menu
+
+1. **Fetch.** A direct `fetch` is tried first; most restaurant sites do not send CORS headers, so it
+   falls back through a short list of public read-only proxies, with a timeout each and the winner
+   remembered per host.
+2. **Follow the site's own menu links.** Anchors mentioning menu, food, drinks, `*.pdf`, and Google
+   Drive `file/d/<id>` links are found in page order; up to four are opened, one at a time with a
+   small pause. Drive links are rewritten to `uc?export=download&id=…`.
+3. **Parse**, in this order:
+   - schema.org JSON-LD `Menu` / `MenuSection` / `MenuItem` / `Product` with offers and prices
+   - microdata (`itemprop="name"`, `price`, `priceCurrency`)
+   - a text pass over whichever page looks most like a menu: section headings, item lines with a
+     trailing price, descriptions on the next line, `£12`, `£12.50`, `12.50`, `£8 / £9`, `two for £15`
+   - PDFs are read with the vendored pdf.js, from the fetched bytes
+4. **Refuse to pretend.** If fewer than three priced dishes come back, or a handful against a wall of
+   prose, nothing is saved. The page says why — a picture of a menu, a JavaScript-only page, a block
+   page — and offers the PDF route or a hand-typed menu instead.
+
+The restaurant name comes from JSON-LD, `og:site_name`, the `h1`, or the title, and the currency
+from the symbols found (GBP by default). Each saved menu records its **source URL**, **fetchedAt**,
+and a **confidence** note saying whether it came from structured data, page text or a PDF, and how
+many dishes that produced — so it is clear how much to trust it.
+
+## The proxies, and how to stop using them
+
+`lib/fetchers.mjs` starts with one `PROXIES` array:
+
+```js
+export const PROXIES = [
+  { id: "direct",     label: "the site itself", build: (target) => target },
+  { id: "allorigins", label: "AllOrigins",  build: (t) => `https://api.allorigins.win/raw?url=${encodeURIComponent(t)}` },
+  { id: "codetabs",   label: "CodeTabs",    build: (t) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(t)}` },
+  { id: "jina",       label: "Jina Reader", build: (t) => `https://r.jina.ai/${t}` },
+];
+```
+
+These are **third-party public services**: each one sees the address being read, and they can be slow,
+rate-limited, or down. Replace that array with a single self-hosted proxy — a small Cloudflare Worker
+that fetches the URL and returns it with `Access-Control-Allow-Origin: *` is the whole job — and
+nothing else in the app has to change.
+
+## Limits worth knowing
+
+- **A menu that is only an image** (a JPEG or PNG of the menu) cannot be read. No OCR here; the page
+  says so and points at the PDF route.
+- **A menu that only appears after JavaScript runs** cannot be read from a static page. The HTML that
+  arrives has no dishes in it, so the page says so rather than showing an empty menu.
+- Sites behind a bot check (Cloudflare and friends) answer with a block page; the page says that too.
+- Two-column PDFs and scanned PDFs are beyond the heuristics. The preview exists so a wrong guess can
+  be fixed by hand.
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The page: library, menu view, search, add-a-menu. |
-| `styles.css` | All styling, including light and dark themes. |
-| `app.js` | Loads the menus, routes between library and menu, filters dishes. |
-| `lib/extract.mjs` | The text → menu heuristics. Shared by the browser and the script. |
-| `lib/pdf-browser.mjs` | Loads the bundled pdf.js and reads text from a chosen PDF. |
-| `lib/browser-parse.mjs` | Ties pdf.js to the shared heuristics for the browser. |
+| `index.html` | Page shell: masthead, search toolbar, view container, footer. |
+| `styles.css` | Base styling, light and dark themes. |
+| `live.css` | The paste box, progress/refusal states, library bar. |
+| `app.js` | Routing, library and menu views, search, export/import, theme. |
+| `lib/live.mjs` | Fetch → follow links → parse, and the refusal messages. |
+| `lib/fetchers.mjs` | The proxy list and the fetch-with-fallback logic. |
+| `lib/site.mjs` | HTML layer: lines with headings, JSON-LD, microdata, link discovery, page signals. |
+| `lib/extract.mjs` | The text → menu heuristics, shared by HTML and PDF. |
+| `lib/pdf-browser.mjs` | Loads the vendored pdf.js and reads text from bytes. |
+| `lib/browser-parse.mjs` | Ties pdf.js to the shared heuristics. |
+| `lib/menu-flow.mjs` | The paste box, progress, editable preview, save. |
+| `lib/storage.mjs` | The library in `localStorage`, plus export/import. |
 | `vendor/pdfjs/` | pdf.js 3.11.174 (Apache-2.0), committed so nothing is fetched from a CDN. |
-| `menus/index.json` | The library order: which menu files to load. |
-| `menus/<slug>.json` | One menu per restaurant. |
-| `samples/` | Sample menu PDFs. |
-| `scripts/add-menu.mjs` | Node script for the link/PDF route. |
-| `.github/workflows/add-menu.yml` | The GitHub Action for restaurant links. |
+| `menus/` | The three sample menus, added to the library on first visit. |
+| `samples/` | A sample menu PDF, used to try the PDF route. |
+| `scripts/add-menu.mjs` | Optional: the same extractor as a Node command. |
+| `.github/workflows/` | Optional: the older commit-based route. Not used by the page. |
 
-The three menus that ship with the repository are **samples** (`"sample": true`), drawn from
-invented restaurants. Delete them as real menus arrive: remove the JSON file and its slug from
-`menus/index.json`.
+## Optional: the command-line route
 
-## The data model
-
-One file per restaurant in `menus/`:
-
-```json
-{
-  "name": "The Olive Branch",
-  "slug": "the-olive-branch",
-  "source": "samples/the-olive-branch.pdf",
-  "currency": "GBP",
-  "updatedAt": "2026-12-06",
-  "sections": [
-    {
-      "name": "Starters",
-      "items": [
-        {
-          "name": "Soup of the day",
-          "description": "Roast tomato and basil, toasted sourdough",
-          "price": 6.5,
-          "raw": "£6.50"
-        }
-      ]
-    }
-  ]
-}
-```
-
-- `price` is the number the page formats, in the menu's `currency`.
-- `raw` is the price exactly as it was found — `"£8 / £9"`, `"12"`, `"6.5"` — so nothing is lost.
-  When `raw` contains a range, the page shows it as written.
-- `source` is the restaurant URL or a PDF path in the repo.
-- `sample: true` (optional) adds a **Sample** chip. Omit it for real menus.
-- Add the file name (without `.json`) to `menus/index.json` or the page will not load it.
-
-**Adding a menu means committing a file.** The page only reads what the repository holds.
-
-## Add a menu from a PDF (in the browser)
-
-1. Open the site and choose **Add a menu**.
-2. Drop a PDF on the page, or click to choose one. The PDF is read **in the tab** by the bundled
-   pdf.js; nothing is uploaded.
-3. Check the editable preview. Every section name, dish name, description and price can be changed,
-   sections and dishes can be added or removed, and the slug, currency and source are editable.
-4. Press **Download menus/<slug>.json** (or **Copy JSON**).
-5. Commit that file into `menus/`, add its slug to `menus/index.json` (**Copy menus/index.json**
-   gives you the updated file), and push. If you also want the "source" link to work, put the PDF in
-   `pdfs/` and set the source field to `pdfs/<file>.pdf`.
-
-Scanned PDFs without a text layer cannot be read this way; use the link route or the script.
-
-## Add a menu from a restaurant link (server-side)
-
-A browser cannot fetch another site, so this route runs on GitHub:
-
-1. Go to **Actions → Add a menu → Run workflow**.
-2. Enter the restaurant name and either the restaurant page URL or a PDF path already in the repo.
-3. The Action downloads the page, prefers schema.org `Menu`/`MenuItem` JSON-LD when it is present,
-   otherwise reads the page text with the same heuristics as the browser, writes
-   `menus/<slug>.json`, adds the slug to `menus/index.json`, and commits both.
-
-If the run cannot push, allow it under **Settings → Actions → General → Workflow permissions →
-Read and write permissions**.
-
-The same work can be done from a terminal, which is handy in a Freebuff chat:
+The old commit-based path still exists for bulk work. It is not part of the page and the page never
+asks anyone to run it.
 
 ```sh
 node scripts/add-menu.mjs --url "https://restaurant.example/menu" --name "Restaurant Name"
-node scripts/add-menu.mjs --pdf samples/the-olive-branch.pdf --name "The Olive Branch"
+node scripts/add-menu.mjs --pdf samples/the-olive-branch.pdf --name "The Olive Branch" --dry-run
 ```
 
-Options:
+It writes `menus/<slug>.json`, adds the slug to `menus/index.json`, and respects `robots.txt` and a
+request budget. Usage: `node scripts/add-menu.mjs --help`.
 
-| Flag | Meaning |
-| --- | --- |
-| `--name` | Restaurant name (required). |
-| `--url` | Restaurant page, or a direct PDF link. |
-| `--pdf` | PDF already in the repository. |
-| `--currency` | Currency for prices without a symbol (default `GBP`). |
-| `--slug` | File name to use instead of one derived from the name. |
-| `--out` | Write somewhere other than `menus/<slug>.json` (skips the index update). |
-| `--dry-run` | Print what would be written and change nothing. |
-| `--print` | Print the menu JSON after writing. |
+## Preview locally
 
-Node 18+ is needed (the script uses the built-in `fetch`), and no `npm install` is required:
-pdf.js is committed in `vendor/pdfjs/` and reused by both routes.
-
-## Preview it locally
-
-The page reads JSON over `fetch`, which browsers block on `file://`. Serve the folder:
+ES modules and `fetch` need a real origin, so serve the folder:
 
 ```sh
 python3 -m http.server 8000
 # then open http://localhost:8000
 ```
-
-## Publishing
-
-GitHub Pages serves `main` from `/` (Settings → Pages → Source: Deploy from a branch). `.nojekyll`
-is present, so files are published exactly as committed. No build step runs.
-
-## How the parsing behaves
-
-The extractor works on text positions, so it handles the common menu layouts:
-
-- prices at the end of a line, with or without a symbol: `£12.50`, `12.50`, `6.5`, `12`
-- price ranges and variants: `£8 / £9`, `£18 / £24`
-- prices in a right-hand column, separated by a wide gap
-- dot leaders (`Rosemary fries ........ 6.5`)
-- descriptions on the same line after `—`, `–`, `-` or `:`, or on the line below
-- section headings, including all-caps headings and common names such as Starters, Mains, Sides,
-  Desserts, Drinks, Grills, Curries, Breakfast
-
-It does not attempt two-column page layouts, scanned images, or tables spanning pages. The browser
-route exists so a wrong guess can be fixed before anything is committed.
 
 ## Licence
 
