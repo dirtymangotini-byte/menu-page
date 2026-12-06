@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mango's menu — restaurant menus</title>
-<meta name="description" content="A small library of restaurant menus: dishes, sections and prices, searchable in one place.">
+<meta name="description" content="Paste a restaurant's website and read its menu: dishes, sections and prices, searchable in one place.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ab5209'/%3E%3Cpath d='M9.5 22.5V9.5h3.2l3.3 5.6 3.3-5.6h3.2v13h-3v-7.3l-3.5 5.7-3.5-5.7v7.3z' fill='%23fff8ee'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="live.css">
 <script>
   try {
     var saved = localStorage.getItem("mango-menu-theme");
     if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
   } catch (error) { /* private mode: follow the system theme */ }
 </script>
-<script src="app.js" defer></script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#view" data-skip>Skip to the menus</a>
@@ -29,7 +30,7 @@
       </a>
       <nav class="top-actions" aria-label="Main">
         <a class="nav-link" href="#/">Library</a>
-        <a class="btn btn-primary" href="#/add">Add a menu</a>
+        <a class="nav-link" href="#/add">PDF or by hand</a>
         <button class="btn btn-quiet" id="theme-toggle" type="button" aria-label="Switch to the dark theme">Dark</button>
       </nav>
     </div>
@@ -55,9 +56,7 @@
 
     <noscript>
       <p class="notice">
-        The menus are loaded from JSON files by a small script, so this page needs JavaScript.
-        You can still read them in
-        <a href="https://github.com/dirtymangotini-byte/menu-page/tree/main/menus">menus/ on GitHub</a>.
+        This page reads a restaurant's site and keeps the menus in your browser, so it needs JavaScript.
       </p>
     </noscript>
   </main>
@@ -65,25 +64,29 @@
   <footer class="site-foot">
     <div class="foot-grid">
       <div>
-        <h2>Adding a menu means committing a file</h2>
+        <h2>How this works</h2>
         <p>
-          Every menu is one JSON file in <code>menus/</code>, listed in <code>menus/index.json</code>.
-          There is no database and no account: the page shows exactly what the repository holds.
-          <strong>Add a menu</strong> parses a PDF in your browser and hands you the JSON, and the
-          GitHub Action does the same for a restaurant link.
+          Paste a restaurant's website in the box at the top. The page fetches the site, follows its
+          menu links, and reads the menu — schema.org data first, then the page text. The menu is shown
+          for you to check, then saved <strong>in this browser</strong>. No account, no server, no
+          upload, nothing to commit.
         </p>
         <p>
-          PDFs are read in your browser with a copy of pdf.js bundled into this site.
-          Nothing is uploaded, and the page makes no requests to other sites.
+          Menus live on this device, so use <strong>Export all</strong> for a backup or to move them to
+          another phone. PDFs are read with a copy of pdf.js bundled into this site.
+        </p>
+        <p>
+          Some sites cannot be fetched from another page. This one asks public read-only proxies
+          (AllOrigins, CodeTabs, Jina Reader) — they see the address being read. A menu that only
+          exists as a picture, or that appears only after JavaScript runs, cannot be read this way.
         </p>
       </div>
       <nav class="foot-links" aria-label="Repository">
         <a href="https://github.com/dirtymangotini-byte/menu-page">Repository</a>
-        <a href="https://github.com/dirtymangotini-byte/menu-page/actions/workflows/add-menu.yml">Add a menu workflow</a>
-        <a href="https://github.com/dirtymangotini-byte/menu-page#readme">How it works</a>
+        <a href="https://github.com/dirtymangotini-byte/menu-page#readme">Read me</a>
       </nav>
     </div>
-    <p class="colophon" id="colophon">Restaurant menus only. No accounts, no database, no tracking.</p>
+    <p class="colophon" id="colophon">Restaurant menus only. Stored in this browser.</p>
   </footer>
 </div>
 </body>
