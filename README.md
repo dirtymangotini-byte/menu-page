@@ -43,6 +43,10 @@ deleted once real ones are in.
    - a text pass over whichever page looks most like a menu: section headings, item lines with a
      trailing price, descriptions on the next line, `£12`, `£12.50`, `12.50`, `£8 / £9`, `two for £15`
    - PDFs are read with the vendored pdf.js, from the fetched bytes
+   - a **set menu** — one price for the whole meal, such as “£75 per person” — is read dish by dish
+     with that price attached, since there is no price beside each line
+   - when a page links several menu PDFs (a festive, a Christmas and a New Year menu, say) they are
+     kept together as one menu, one group of sections each
 4. **Refuse to pretend.** If fewer than three priced dishes come back, or a handful against a wall of
    prose, nothing is saved. The page says why — a picture of a menu, a JavaScript-only page, a block
    page — and offers the PDF route or a hand-typed menu instead.
@@ -66,9 +70,10 @@ export const PROXIES = [
 ```
 
 These are **third-party public services**: each one sees the address being read, and they can be slow,
-rate-limited, or down. Replace that array with a single self-hosted proxy — a small Cloudflare Worker
-that fetches the URL and returns it with `Access-Control-Allow-Origin: *` is the whole job — and
-nothing else in the app has to change.
+rate-limited, or down. A route that refuses the browser outright is skipped for the rest of the visit,
+and the winner for a host is tried first next time. Replace that array with a single self-hosted
+proxy — a small Cloudflare Worker that fetches the URL and returns it with
+`Access-Control-Allow-Origin: *` is the whole job — and nothing else in the app has to change.
 
 ## Limits worth knowing
 
