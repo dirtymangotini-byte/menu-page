@@ -1,7 +1,7 @@
 import { parsePrice, parsePriceCell } from './prices.js';
 import { emptyMenu } from '../store/schema.js';
 import { buildDish } from './dish.js';
-import { cleanName, isUiLabel, looksLikeDescription, looksLikeHeading, looksLikeName, normaliseSpaced, stripLeadingSection } from './wording.js';
+import { cleanName, isBoilerplate, isUiLabel, looksLikeDescription, looksLikeHeading, looksLikeName, normaliseSpaced, stripLeadingSection, stripNoteSentences } from './wording.js';
 import { detectCurrency } from './currency.js';
 
 /** Debug helper: one string per visual row, cells left to right. */
@@ -33,19 +33,67 @@ export function linesFromItems(items, yTolerance = 3) {
 }
 
 function cellsOf(items) {
-  return (items || [])
-    .map((item) => {
-      const transform = item.transform || [1, 0, 0, 1, 0, 0];
-      let str = String(item.str ?? '').replace(/\s+/g, ' ').trim();
-      // "$ 1 0" is a price whose digits were placed as separate glyphs.
-      if (/[£$€]/.test(str)) str = str.replace(/(?<=\d)\s+(?=\d)/g, '');
-      const x = Number(transform[4]) || 0;
-      const y = Number(transform[5]) || 0;
-      const width = Number(item.width) || 0;
-      const height = Math.abs(Number(item.height) || Number(transform[3]) || 10) || 10;
-      return { str, x, y, xEnd: x + width, height };
-    })
-    .filter((cell) => cell.str);
+  const cells = [];
+  const seen = new Set();
+  for (const item of items || []) {
+    const transform = item.transform || [1, 0, 0, 1, 0, 0];
+    const raw = String(item.str ?? '');
+    let str = raw.replace(/\s+/g, ' ').trim();
+    if (!str) continue;
+    // "$ 1 0" is a price whose digits were placed as separate glyphs.
+    if (/[£$€]/.test(str)) str = str.replace(/(?<=\d)\s+(?=\d)/g, '');
+    const x = Number(transform[4]) || 0;
+    const y = Number(transform[5]) || 0;
+    // Some PDFs draw the same decoration twice (a shadow layer); identical
+    // text at the same baseline is one cell.
+    const key = `${str}|${x.toFixed(1)}|${y.toFixed(1)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const width = Number(item.width) || 0;
+    const height = Math.abs(Number(item.height) || Number(transform[3]) || 10) || 10;
+    cells.push({
+      str,
+      x,
+      y,
+      xEnd: x + width,
+      height,
+      leadSpace: /^\s/.test(raw),
+      trailSpace: /\s$/.test(raw),
+    });
+  }
+  return cells;
+}
+
+/**
+ * Rejoin a letter-spacing run that the PDF emitted as separate items, such as
+ * "S" + "now Crab C" + "law" + "s". The join is by geometry: a tiny gap or a
+ * small overlap, no space glyph at the boundary, and letter characters on both
+ * sides. A normal word space is wider than this, so words are not glued.
+ */
+function joinFragments(cells) {
+  const sorted = [...cells].sort((a, b) => a.x - b.x);
+  const out = [];
+  for (const cell of sorted) {
+    const prev = out[out.length - 1];
+    if (prev) {
+      const gap = cell.x - prev.xEnd;
+      const limit = Math.max(1.2, Math.min(prev.height, cell.height) * 0.12);
+      const overlap = Math.max(2, Math.min(prev.height, cell.height) * 0.4);
+      if (
+        gap <= limit && gap >= -overlap
+        && !prev.trailSpace && !cell.leadSpace
+        && /[A-Za-z]$/.test(prev.str) && /^[A-Za-z]/.test(cell.str)
+      ) {
+        prev.str += cell.str;
+        prev.xEnd = Math.max(prev.xEnd, cell.xEnd);
+        prev.trailSpace = cell.trailSpace;
+        prev.height = Math.max(prev.height, cell.height);
+        continue;
+      }
+    }
+    out.push({ ...cell });
+  }
+  return out;
 }
 
 function rowsOf(cells) {
@@ -61,7 +109,9 @@ function rowsOf(cells) {
       rows.push({ y: cell.y, height: cell.height, cells: [cell] });
     }
   }
-  return rows.sort((a, b) => b.y - a.y);
+  return rows
+    .map((row) => ({ ...row, cells: joinFragments(row.cells) }))
+    .sort((a, b) => b.y - a.y);
 }
 
 function priceColumns(rows) {
@@ -226,7 +276,7 @@ function medianHeight(rows) {
   return heights.length ? heights[Math.floor(heights.length / 2)] : 10;
 }
 
-function buildColumn(rows, allowBareAt, currency) {
+function buildColumn(rows, allowBareAt, currency, nearBottomAt = () => false) {
   const sections = [];
   let section = null;
   let heading = 'Menu';
@@ -251,8 +301,10 @@ function buildColumn(rows, allowBareAt, currency) {
       clean = `${heading} ${clean}`.trim();
     }
     if (!clean || clean.length < 2 || isUiLabel(clean)) return null;
-    if (!price && !description) return null;
-    const dish = buildDish({ name: clean, price, description, currency: currency?.symbol ?? null });
+    if (isBoilerplate(clean, { priced: Boolean(price) })) return null;
+    const body = stripNoteSentences(description);
+    if (!price && !body) return null;
+    const dish = buildDish({ name: clean, price, description: body, currency: currency?.symbol ?? null });
     ensure().dishes.push(dish);
     last = dish;
     candidates += 1;
@@ -270,9 +322,10 @@ function buildColumn(rows, allowBareAt, currency) {
     push(block.name, block.price, block.description.join(' ') || null);
   };
 
-  const onText = (text) => {
+  const onText = (text, nearBottom = false) => {
     const value = cleanName(text);
     if (!value || isUiLabel(value)) return;
+    if (isBoilerplate(value, { nearBottom })) return;
     if (!pending && /^(all served|served with|choice of|ask your server|please (?:ask|inform|note))/i.test(value)) return;
     if (looksLikeHeading(value, { allowTitle: false })) {
       flush();
@@ -301,8 +354,9 @@ function buildColumn(rows, allowBareAt, currency) {
 
   for (const row of rows) {
     const { segments, tail } = rowSegments(row.cells, allowBareAt);
+    const nearBottom = nearBottomAt(row.y);
     if (!segments.length) {
-      onText(tail);
+      onText(tail, nearBottom);
       continue;
     }
 
@@ -327,6 +381,8 @@ function buildColumn(rows, allowBareAt, currency) {
     }
 
     for (const segment of named) {
+      // Footer wording and menu notes are page furniture, not dishes.
+      if (isBoilerplate(segment.text, { nearBottom, priced: Boolean(segment.price) })) continue;
       // A heading cell can share a row with a side's price ("S I D E S $10");
       // it is a heading, not a dish.
       if (segment.text && looksLikeHeading(cleanName(segment.text), { allowTitle: false })) {
@@ -374,9 +430,19 @@ export function parsePdfItems(items, { sourceUrl = null } = {}) {
   }
 
   const currency = detectCurrency({ text: cells.map((cell) => cell.str).join(' '), url: sourceUrl });
+  // Layout (rows, columns, gutter) is computed from every cell, notes included,
+  // so recognising a note never changes how dishes are paired. Notes are only
+  // skipped when they would become dish text.
   const rows = rowsOf(cells);
+  const ys = rows.map((row) => row.y);
+  const minY = ys.length ? Math.min(...ys) : 0;
+  const maxY = ys.length ? Math.max(...ys) : 0;
+  const bottomBand = Math.max(12, (maxY - minY) * 0.12);
+  const nearBottomAt = (y) => y - minY <= bottomBand;
   const clusters = priceColumns(rows);
-  const width = Math.max(...cells.map((cell) => cell.xEnd)) - Math.min(...cells.map((cell) => cell.x));
+  const width = cells.length
+    ? Math.max(...cells.map((cell) => cell.xEnd)) - Math.min(...cells.map((cell) => cell.x))
+    : 0;
   const bounds = columnBounds(cells, width || 600);
   const allowBareAt = (cell) => clusters.some((cluster) => Math.abs(cluster.xEnd - cell.xEnd) <= 8);
   const columnCount = bounds.length + 1;
@@ -400,7 +466,7 @@ export function parsePdfItems(items, { sourceUrl = null } = {}) {
   let candidates = 0;
   let priced = 0;
   for (const column of columns) {
-    const built = buildColumn(column, allowBareAt, currency);
+    const built = buildColumn(column, allowBareAt, currency, nearBottomAt);
     menu.sections.push(...built.sections);
     candidates += built.candidates;
     priced += built.priced;

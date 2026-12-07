@@ -1,6 +1,6 @@
 // App shell only. Other restaurants' menu pages are never cached here.
 // Bump VERSION whenever the shell file list or its behaviour changes.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `menu-shell-${VERSION}`;
 
 const SHELL = [

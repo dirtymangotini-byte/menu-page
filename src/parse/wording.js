@@ -77,6 +77,51 @@ export function isUiLabel(text) {
   return UI_LABELS.has(normaliseLabel(text));
 }
 
+// Page furniture: allergen statements, service charges, opening hours,
+// addresses and social handles. These are menu notes, never dishes.
+const STRONG_NOTES = [
+  /\b(?:gluten[- ]free|vegan|vegetarian)\b[^.]{0,90}\b(?:menus?|options?|choices?|available|on request|ask)\b/i,
+  /\ballerg(?:y|ies|en|ens)\b/i,
+  /\b(?:consuming raw|undercooked|food[- ]?borne)\b/i,
+  /\b(?:service charge|gratuity|discretionary charge)\b/i,
+  /\b(?:opening hours|open daily|open (?:mon|tue|wed|thu|fri|sat|sun))\b/i,
+  /\b(?:follow|find|like|tag)\s+us\b|\b(?:instagram|facebook|tiktok|twitter)\b/i,
+  /\bwww\.|https?:\/\/|\b[a-z0-9-]+\.(?:com|co\.uk|net|org|ie|au)\b/i,
+  /(?:^|\s)@[a-z0-9_.]{2,}/i,
+  /\b(?:tel|phone|call us|reservations?|book(?:ing)?s?)\b[.:\s]*[+(]?\d/i,
+  /\b\d{1,6}\s+[A-Za-z][\w.'-]*(?:\s+[\w.'-]+){0,3}\s+(?:street|st\.?|road|rd\.?|avenue|ave\.?|boulevard|blvd\.?|drive|dr\.?|lane|ln\.?|way|place|pl\.?)\b/i,
+  /^all\b[^.]{0,80}\b(?:come|comes|served)\s+with\b/i,
+  /^please\b/i,
+  /\b(?:prices?|items?)\s+(?:are\s+)?subject to\b/i,
+];
+
+const SOFT_NOTES = /\b(?:available|ask|please|minimum|per person|choice of|served with|comes with|no substitutions|subject to|tax|vat|share|discretionary)\b/i;
+
+/**
+ * A menu note rather than dish text. Strong wording is enough anywhere on the
+ * page; softer wording only counts near the bottom of the page/menu, where
+ * footers live. A priced row is always treated as a dish.
+ */
+export function isBoilerplate(text, { nearBottom = false, priced = false } = {}) {
+  if (priced) return false;
+  const value = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!value) return false;
+  if (STRONG_NOTES.some((pattern) => pattern.test(value))) return true;
+  if (!nearBottom) return false;
+  return SOFT_NOTES.test(value) && value.split(' ').length >= 3;
+}
+
+/** Remove note sentences from a description; null if nothing is left. */
+export function stripNoteSentences(text) {
+  const value = String(text ?? '').trim();
+  if (!value) return null;
+  const kept = value
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !STRONG_NOTES.some((pattern) => pattern.test(sentence)));
+  const out = kept.join(' ').trim();
+  return out || null;
+}
+
 /**
  * PDF menus often letter-space headings ("S T A R T E R S"). Joining the
  * single letters recovers a readable word; anything else is left alone.
@@ -164,6 +209,9 @@ export function looksLikeName(text) {
 export function looksLikeHeading(text, { allowTitle = true, height = null, medianHeight = null } = {}) {
   const raw = String(text ?? '').trim();
   if (!raw || raw.length > 45) return false;
+  // "Cocktail sauce." is a sentence fragment from a description row, even
+  // though both words are section vocabulary.
+  if (/[.!?]$/.test(raw)) return false;
   if (/[£$€]\s?\d/.test(raw)) return false;
   if (isUiLabel(raw)) return false;
   if (looksLikeDescription(raw)) return false;

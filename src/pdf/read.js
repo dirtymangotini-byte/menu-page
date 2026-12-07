@@ -8,24 +8,36 @@ const IMAGE_OPS = new Set(
     .filter(Boolean),
 );
 
-export async function readPdfFile(file) {
-  const data = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...data.slice(0, 4)) !== '%PDF') {
-    return { error: 'not a PDF' };
+/**
+ * The one adapter from pdf.js text content to parser items. Keep the full
+ * geometry: width and height drive the row/column pairing, and fontName is
+ * carried through so the browser and the fixture harness see the same shape.
+ */
+export function itemsFromTextContent(content) {
+  const items = [];
+  for (const item of content?.items || []) {
+    if (!item.str || !item.str.trim()) continue;
+    items.push({
+      str: item.str,
+      transform: item.transform,
+      width: item.width,
+      height: item.height,
+      fontName: item.fontName,
+    });
   }
+  return items;
+}
 
-  const doc = await pdfjs.getDocument({ data }).promise;
+export async function readPdfDocument(doc) {
   const items = [];
   let textChars = 0;
 
   for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
     const page = await doc.getPage(pageNumber);
     const content = await page.getTextContent();
-    for (const item of content.items) {
-      if (!item.str || !item.str.trim()) continue;
-      textChars += item.str.trim().length;
-      items.push({ str: item.str, transform: item.transform });
-    }
+    const pageItems = itemsFromTextContent(content);
+    for (const item of pageItems) textChars += item.str.trim().length;
+    items.push(...pageItems);
   }
 
   let firstPageHasImage = false;
@@ -38,6 +50,16 @@ export async function readPdfFile(file) {
   }
 
   return { doc, items, pageCount: doc.numPages, textChars, firstPageHasImage };
+}
+
+export async function readPdfFile(file) {
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...data.slice(0, 4)) !== '%PDF') {
+    return { error: 'not a PDF' };
+  }
+
+  const doc = await pdfjs.getDocument({ data }).promise;
+  return readPdfDocument(doc);
 }
 
 export async function drawFirstPage(doc, canvas) {
