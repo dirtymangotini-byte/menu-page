@@ -1,93 +1,24 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mango's menu — restaurant menus</title>
-<meta name="description" content="Paste a restaurant's website and read its menu: dishes, sections and prices, searchable in one place.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ab5209'/%3E%3Cpath d='M9.5 22.5V9.5h3.2l3.3 5.6 3.3-5.6h3.2v13h-3v-7.3l-3.5 5.7-3.5-5.7v7.3z' fill='%23fff8ee'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="live.css">
-<script>
-  try {
-    var saved = localStorage.getItem("mango-menu-theme");
-    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
-  } catch (error) { /* private mode: follow the system theme */ }
-</script>
-<script type="module" src="app.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Menu</title>
+  <meta name="description" content="Read a restaurant menu and keep it in your library.">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#b4471f">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Menu">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
-<a class="skip-link" href="#view" data-skip>Skip to the menus</a>
-
-<div class="shell">
-  <header class="masthead">
-    <div class="topbar">
-      <a class="wordmark" href="#/" aria-label="Mango's menu, back to the library">
-        <span class="mark" aria-hidden="true"></span>Mango
-      </a>
-      <nav class="top-actions" aria-label="Main">
-        <a class="nav-link" href="#/">Library</a>
-        <a class="nav-link" href="#/add">PDF or by hand</a>
-        <button class="btn btn-quiet" id="theme-toggle" type="button" aria-label="Switch to the dark theme">Dark</button>
-      </nav>
-    </div>
-  </header>
-
-  <main id="view" tabindex="-1">
-    <div id="view-head"></div>
-
-    <div class="toolbar" id="toolbar" hidden>
-      <div class="search" id="search-box">
-        <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-          <circle cx="9" cy="9" r="6"></circle>
-          <path d="M13.5 13.5 18 18"></path>
-        </svg>
-        <label class="visually-hidden" for="filter">Search dishes</label>
-        <input id="filter" type="search" placeholder="Search every dish" autocomplete="off" spellcheck="false">
-        <kbd class="search-hint" aria-hidden="true">/</kbd>
-      </div>
-      <p class="count" id="count" role="status" aria-live="polite"></p>
-    </div>
-
-    <div id="results"></div>
-
-    <noscript>
-      <p class="notice">
-        This page reads a restaurant's site and keeps the menus in your browser, so it needs JavaScript.
-      </p>
-    </noscript>
-  </main>
-
-  <footer class="site-foot">
-    <div class="foot-grid">
-      <div>
-        <h2>How this works</h2>
-        <p>
-          Paste a restaurant's website in the box at the top. The page fetches the site, follows its
-          menu links, and reads the menu — schema.org data first, then the page text. The menu is shown
-          for you to check, then saved <strong>in this browser</strong>. No account, no server, no
-          upload, nothing to commit.
-        </p>
-        <p>
-          Menus live on this device, so use <strong>Export all</strong> for a backup or to move them to
-          another phone. PDFs are read with a copy of pdf.js bundled into this site.
-        </p>
-        <p>
-          Some sites cannot be fetched from another page. This one asks public read-only proxies
-          (AllOrigins, CodeTabs, Jina Reader) — they see the address being read. A menu that only
-          exists as a picture, or that appears only after JavaScript runs, cannot be read this way.
-        </p>
-      </div>
-      <nav class="foot-links" aria-label="Repository">
-        <a href="https://github.com/dirtymangotini-byte/menu-page">Repository</a>
-        <a href="https://github.com/dirtymangotini-byte/menu-page#readme">Read me</a>
-      </nav>
-    </div>
-    <p class="colophon" id="colophon">Restaurant menus only. Stored in this browser.</p>
-  </footer>
-</div>
+  <p id="offline-banner" class="offline-banner" role="status" hidden>
+    Offline — your saved menus still open. Fetching a new menu needs a connection.
+  </p>
+  <main id="app"></main>
+  <script type="module" src="./src/app.js"></script>
 </body>
 </html>
